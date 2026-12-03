@@ -9,6 +9,8 @@ export interface ToolContext {
   transport: 'stdio' | 'http';
   /** True on the /chatgpt endpoint: tools link to widgets, and file results go to the result card. */
   chatgpt?: boolean;
+  /** True on the /claude endpoint: only the convert, remove-background and account tools are served. */
+  claude?: boolean;
 }
 
 export const DEFAULT_TOOL_CONTEXT: ToolContext = { transport: 'stdio' };

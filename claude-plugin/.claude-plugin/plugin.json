@@ -1,0 +1,10 @@
+{
+  "name": "svgmaker",
+  "displayName": "SVGMaker",
+  "version": "1.0.0",
+  "description": "Convert PNG, JPG and WebP images into clean, editable SVGs and remove backgrounds, right in Claude.",
+  "author": { "name": "GenWave LLC", "url": "https://svgmaker.io" },
+  "homepage": "https://svgmaker.io",
+  "privacyPolicyUrl": "https://svgmaker.io/privacy",
+  "repository": "https://github.com/GenWaveLLC/svgmaker-mcp"
+}

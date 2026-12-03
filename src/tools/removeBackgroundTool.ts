@@ -10,6 +10,7 @@ import { ProgressManager } from '../utils/progressUtils.js';
 import {
   buildErrorResult,
   buildFileResult,
+  buildUploadCardResult,
   fileResultOutputSchema,
   rejectOutputPathOverHttp,
 } from '../utils/outputUtils.js';
@@ -77,10 +78,10 @@ export function buildRemoveBackgroundToolDefinition(ctx: ToolContext) {
   const isHttp = ctx.transport === 'http';
   return {
     name: 'svgmaker_remove_background',
-    // Spending credits can't be undone, so ChatGPT asks first; stdio may also overwrite a local file.
+    // Spending credits can't be undone, so ChatGPT and Claude ask first; stdio may also overwrite a local file.
     annotations: {
       readOnlyHint: false,
-      destructiveHint: ctx.chatgpt || !isHttp,
+      destructiveHint: ctx.chatgpt || ctx.claude || !isHttp,
       openWorldHint: true,
     },
     description: ctx.chatgpt
@@ -91,7 +92,7 @@ export function buildRemoveBackgroundToolDefinition(ctx: ToolContext) {
     ...(isHttp ? { outputSchema: fileResultOutputSchema } : {}),
     inputSchema: z.toJSONSchema(
       isHttp
-        ? ctx.chatgpt
+        ? ctx.chatgpt || ctx.claude
           ? RemoveBackgroundToolChatgptSchema
           : RemoveBackgroundToolHttpSchema
         : RemoveBackgroundToolInputSchema,
@@ -112,13 +113,23 @@ export async function handleRemoveBackgroundTool(
   logToFile('========== SVG REMOVE BACKGROUND TOOL CALLED ==========');
 
   try {
-    // ChatGPT's schema has no storage option; drop it if the model sends it anyway.
+    // ChatGPT's and Claude's schemas have no storage option; drop it if the model sends it anyway.
     const validatedArgs = RemoveBackgroundToolInputSchema.parse(
-      ctx.chatgpt ? { ...args, storage: undefined } : args
+      ctx.chatgpt || ctx.claude ? { ...args, storage: undefined } : args
     );
 
     const outputPathRejection = rejectOutputPathOverHttp(validatedArgs.output_path, ctx);
     if (outputPathRejection) return outputPathRejection;
+
+    // The card runs the tool itself once the user picks an image.
+    if (
+      ctx.claude &&
+      !validatedArgs.input &&
+      !validatedArgs.input_path &&
+      !validatedArgs.generation_id
+    ) {
+      return buildUploadCardResult('remove_background');
+    }
 
     const imageSource = selectImageSource(validatedArgs);
 

@@ -84,6 +84,11 @@ export interface FileCard {
   credits?: number;
 }
 
+/** True on the endpoints whose results show an SVGMaker card: /chatgpt and /claude. */
+export function hasCard(ctx: ToolContext): boolean {
+  return Boolean(ctx.chatgpt || ctx.claude);
+}
+
 export const FILE_CARD_META_KEY = 'svgmaker/file';
 
 /** The SDK response fields a file result is built from. */
@@ -95,6 +100,8 @@ interface FileResponse {
 // Without this the model repeats the card below it, sometimes with a stock picture.
 const RESULT_CARD_NOTE =
   'The user already sees this file in an SVGMaker card with Edit, Download and Open buttons and the credits. Unless the user asks for image details, reply with one short sentence, such as "Here is your SVG." Never write the generation id: keep it only for later edits. Do not repeat image details unless the user asks, and do not mention credits. Give the SVGMaker link above only if the user asks for a link.';
+
+const RESULT_CARD_NOTE_CLAUDE = RESULT_CARD_NOTE.replace('only for later edits', 'only for later calls');
 
 /**
  * Build a tool result for a hosted file. The text carries the URL, as
@@ -119,7 +126,7 @@ export async function buildFileResult(
   _meta?: Record<string, FileCard>;
 }> {
   const structuredContent: FileResult = { format, generationId: response.generationId };
-  if (!ctx.chatgpt) {
+  if (!hasCard(ctx)) {
     return { ...buildUrlResult(description, url, expiresIn), structuredContent };
   }
 
@@ -172,7 +179,7 @@ export async function buildFileResult(
     content: [
       {
         type: 'text',
-        text: `${description}\n${link}\n${RESULT_CARD_NOTE}`,
+        text: `${description}\n${link}\n${ctx.claude ? RESULT_CARD_NOTE_CLAUDE : RESULT_CARD_NOTE}`,
       } as TextContent,
     ],
     structuredContent,
@@ -216,14 +223,15 @@ const LIST_CARD_NOTE = `The user already sees these images in an SVGMaker card; 
 async function generationThumbnail(
   id: string,
   client: SVGMakerClient | undefined,
-  size?: number
+  size?: number,
+  withEdit = true
 ): Promise<ListCardItem> {
   const url = `${GENERATIONS_URL}?open=${encodeURIComponent(id)}`;
   return {
     id,
     preview: await generationPreview(id, client, size),
     url,
-    editUrl: `${EDITOR_URL}?generationId=${encodeURIComponent(id)}`,
+    editUrl: withEdit ? `${EDITOR_URL}?generationId=${encodeURIComponent(id)}` : undefined,
   };
 }
 
@@ -272,7 +280,7 @@ export async function buildListResult(
   total = ids.length,
   query?: string
 ): Promise<{ content: TextContent[]; _meta?: Record<string, ListCard> }> {
-  if (!ctx.chatgpt) {
+  if (!hasCard(ctx)) {
     return { content: [{ type: 'text', text } as TextContent] };
   }
   // A single image shows full size, like the result card.
@@ -281,7 +289,9 @@ export async function buildListResult(
     ids
       .slice(0, LIST_CARD_LIMIT)
       .map((id) =>
-        source === 'gallery' ? galleryThumbnail(id, size) : generationThumbnail(id, client, size)
+        source === 'gallery'
+          ? galleryThumbnail(id, size)
+          : generationThumbnail(id, client, size, !ctx.claude)
       )
   );
   const card: ListCard = {
@@ -311,7 +321,7 @@ export async function withImageCard<T extends { content: (TextContent | ImageCon
   client: SVGMakerClient | undefined,
   ctx: ToolContext
 ): Promise<T & { structuredContent?: FileResult; _meta?: Record<string, FileCard> }> {
-  if (!ctx.chatgpt) {
+  if (!hasCard(ctx)) {
     return result;
   }
   const encoded = encodeURIComponent(id);
@@ -340,20 +350,25 @@ export async function withImageCard<T extends { content: (TextContent | ImageCon
 const OUT_OF_CREDITS_NOTE =
   'This action is unavailable because the connected SVGMaker account has insufficient credits. No image was created. Do not promote purchases or upgrades.';
 
+/** Marks a /claude error result so the card can show its own out-of-credits line. */
+export const ERROR_META_KEY = 'svgmaker/error';
+
 /**
- * Build the error result of a file-making tool. On the ChatGPT endpoint an
+ * Build the error result of a file-making tool. On the card endpoints an
  * out-of-credits error explains why the requested action is unavailable.
  */
 export function buildErrorResult(
   text: string,
   error: unknown,
   ctx: ToolContext
-): { isError: true; content: TextContent[] } {
+): { isError: true; content: TextContent[]; _meta?: Record<string, string> } {
   // The SDK's retry wrapper rethrows as AbortError with only the message, so match the message too.
   const err = error as { name?: string; message?: string } | undefined;
   const outOfCredits =
-    ctx.chatgpt &&
+    hasCard(ctx) &&
     (err?.name === 'InsufficientCreditsError' || /insufficient credits/i.test(err?.message ?? ''));
+  const timedOut = err?.name === 'TimeoutError' || /timed out/i.test(err?.message ?? '');
+  const flag = outOfCredits ? 'out_of_credits' : timedOut ? 'timeout' : undefined;
   return {
     isError: true,
     content: [
@@ -362,5 +377,22 @@ export function buildErrorResult(
         text: outOfCredits ? OUT_OF_CREDITS_NOTE : text,
       } as TextContent,
     ],
+    ...(flag && ctx.claude ? { _meta: { [ERROR_META_KEY]: flag } } : {}),
+  };
+}
+
+/** Build the result that shows the upload card, where the user picks the image and the card runs the tool. */
+export function buildUploadCardResult(tool: 'convert' | 'remove_background'): {
+  content: TextContent[];
+  structuredContent: { uploadNeeded: true; tool: 'convert' | 'remove_background' };
+} {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: 'Showed an upload card. The user picks the image there; the card runs the tool and shows the result.',
+      } as TextContent,
+    ],
+    structuredContent: { uploadNeeded: true, tool },
   };
 }

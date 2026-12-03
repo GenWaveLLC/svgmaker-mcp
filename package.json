@@ -15,7 +15,7 @@
     "docs"
   ],
   "scripts": {
-    "build": "rimraf build && tsc && cp -r src/chatgpt/widgets build/chatgpt/",
+    "build": "rimraf build && tsc && cp -r src/chatgpt/widgets build/chatgpt/ && cp -r src/claude/widgets build/claude/",
     "start": "node build/index.js",
     "dev": "tsx watch src/index.ts",
     "prepare": "npm run build",
