@@ -105,6 +105,52 @@ export async function prepareUpload(
   return await c.upload.prepare(params);
 }
 
+/** Raw request to a v1 plugin route the SDK has no call for, with the client's base URL and credential. */
+async function pluginRequest(path: string, init: RequestInit, client?: SVGMakerClient): Promise<Response> {
+  const c = client ?? svgMaker;
+  if (!c) throw new Error('SVGMakerService not initialized.');
+  const { baseUrl, accessToken, apiKey } = c.getConfig();
+  const auth: Record<string, string> = accessToken
+    ? { Authorization: `Bearer ${accessToken}` }
+    : { 'x-api-key': apiKey };
+  return fetch(`${baseUrl}${path}`, { ...init, headers: { ...auth, ...init.headers } });
+}
+
+/** Links a generation to a Claude upload card, so a reopened chat can show it again. */
+export async function linkCardResult(
+  cardId: string,
+  generationId: string,
+  client?: SVGMakerClient
+): Promise<void> {
+  const response = await pluginRequest(
+    `/v1/plugin/cards/${encodeURIComponent(cardId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ generationId }),
+    },
+    client
+  );
+  if (!response.ok) throw new Error(`Linking the card failed (${response.status}).`);
+}
+
+/** The generation linked to a Claude upload card and its credit cost, or undefined when there is none. */
+export async function findCardResult(
+  cardId: string,
+  client?: SVGMakerClient
+): Promise<{ generationId: string; creditsUsed?: number } | undefined> {
+  const response = await pluginRequest(
+    `/v1/plugin/cards/${encodeURIComponent(cardId)}`,
+    { method: 'GET' },
+    client
+  );
+  if (response.status === 404) return undefined;
+  if (!response.ok) throw new Error(`Reading the card failed (${response.status}).`);
+  const body = (await response.json()) as { data?: { generationId?: string; creditsUsed?: number } };
+  const generationId = body.data?.generationId;
+  return generationId ? { generationId, creditsUsed: body.data?.creditsUsed } : undefined;
+}
+
 export async function getAccountInfo(
   client?: SVGMakerClient
 ): Promise<SVGMakerTypes.AccountResponse> {

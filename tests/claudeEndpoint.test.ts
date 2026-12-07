@@ -23,6 +23,8 @@ vi.mock('../src/services/svgmakerService.js', () => ({
   getGeneration: vi.fn(),
   downloadGeneration: vi.fn(),
   prepareUpload: vi.fn(),
+  linkCardResult: vi.fn(),
+  findCardResult: vi.fn(),
 }));
 
 vi.mock('../src/utils/previewUtils.js', async (importOriginal) => ({
@@ -203,6 +205,68 @@ describe('svgmaker_upload_url on /claude', () => {
   });
 });
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const CARD = '3f2b8c1e-9a4d-4e7f-8b2a-1c5d6e7f8a9b';
+
+describe('upload card result tools on /claude', () => {
+  const CLAUDE = { transport: 'http', claude: true } as const;
+
+  it('lists svgmaker_card_save and svgmaker_card_result as app-only on /claude only', async () => {
+    const { tools } = await (await connect(CLAUDE)).listTools();
+    for (const name of ['svgmaker_card_save', 'svgmaker_card_result']) {
+      const tool = (tools as Tool[]).find((t) => t.name === name);
+      expect((tool?._meta?.ui as { visibility?: string[] } | undefined)?.visibility, name).toEqual(['app']);
+    }
+    const mcp = await (await connect({ transport: 'http' })).listTools();
+    expect(mcp.tools.map((t) => t.name)).not.toContain('svgmaker_card_result');
+  });
+
+  it('svgmaker_card_save links the result to the card', async () => {
+    vi.mocked(svgmakerService.linkCardResult).mockResolvedValue();
+    const result = await (await connect(CLAUDE)).callTool({
+      name: 'svgmaker_card_save',
+      arguments: { card_id: CARD, generation_id: 'gen1' },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(svgmakerService.linkCardResult).toHaveBeenCalledWith(CARD, 'gen1', undefined);
+  });
+
+  it('svgmaker_card_save rejects a card id that is not a UUID', async () => {
+    vi.mocked(svgmakerService.linkCardResult).mockClear();
+    const result = await (await connect(CLAUDE)).callTool({
+      name: 'svgmaker_card_save',
+      arguments: { card_id: 'nope', generation_id: 'gen1' },
+    });
+    expect(result.isError).toBe(true);
+    expect(svgmakerService.linkCardResult).not.toHaveBeenCalled();
+  });
+
+  it('svgmaker_card_result shows the linked result in the card', async () => {
+    vi.mocked(svgmakerService.findCardResult).mockResolvedValue({ generationId: 'gen1', creditsUsed: 1 });
+    vi.mocked(svgmakerService.getGeneration).mockResolvedValue({ id: 'gen1', isPublic: false } as never);
+    const result = await (await connect(CLAUDE)).callTool({
+      name: 'svgmaker_card_result',
+      arguments: { card_id: CARD },
+    });
+    expect(result.structuredContent).toMatchObject({ generationId: 'gen1' });
+    expect(result._meta?.['svgmaker/file']).toMatchObject({
+      editUrl: 'https://svgmaker.io/editor?generationId=gen1',
+      creditsUsed: 1,
+    });
+  });
+
+  it('svgmaker_card_result says not found when nothing is linked or the lookup fails', async () => {
+    const client = await connect(CLAUDE);
+    vi.mocked(svgmakerService.findCardResult).mockResolvedValueOnce(undefined);
+    vi.mocked(svgmakerService.findCardResult).mockRejectedValueOnce(new Error('boom'));
+    for (let i = 0; i < 2; i++) {
+      const result = await client.callTool({ name: 'svgmaker_card_result', arguments: { card_id: CARD } });
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent).toEqual({ found: false });
+    }
+  });
+});
+
 describe('/claude result cards', () => {
   const CLAUDE = { transport: 'http', claude: true } as const;
 
@@ -229,6 +293,7 @@ describe('/claude result cards', () => {
     const client = await connect(CLAUDE);
     const result = await client.callTool({ name: 'svgmaker_convert', arguments: {} });
     expect(result.structuredContent).toEqual({ uploadNeeded: true, tool: 'convert' });
+    expect(result._meta?.['svgmaker/card']).toMatch(UUID);
     expect(svgmakerService.convertImageToSVG).not.toHaveBeenCalled();
   });
 

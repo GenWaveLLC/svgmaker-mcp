@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ImageContent, TextContent } from '@modelcontextprotocol/sdk/types.js';
 import type { SVGMakerClient } from '@genwave/svgmaker-sdk';
 import type { ToolContext } from '../types/toolContext.js';
@@ -381,10 +382,14 @@ export function buildErrorResult(
   };
 }
 
+/** The upload card's own id, kept with the chat so a reopened card finds the result it made. */
+export const UPLOAD_CARD_META_KEY = 'svgmaker/card';
+
 /** Build the result that shows the upload card, where the user picks the image and the card runs the tool. */
 export function buildUploadCardResult(tool: 'convert' | 'remove_background'): {
   content: TextContent[];
   structuredContent: { uploadNeeded: true; tool: 'convert' | 'remove_background' };
+  _meta: Record<string, string>;
 } {
   return {
     content: [
@@ -394,5 +399,6 @@ export function buildUploadCardResult(tool: 'convert' | 'remove_background'): {
       } as TextContent,
     ],
     structuredContent: { uploadNeeded: true, tool },
+    _meta: { [UPLOAD_CARD_META_KEY]: randomUUID() },
   };
 }

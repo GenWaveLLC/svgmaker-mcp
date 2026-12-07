@@ -36,6 +36,14 @@ import {
   handleUploadUrlTool,
   UPLOAD_URL_TOOL_NAME,
 } from './claude/uploadUrlTool.js';
+import {
+  buildCardResultToolDefinition,
+  buildCardSaveToolDefinition,
+  CARD_RESULT_TOOL_NAME,
+  CARD_SAVE_TOOL_NAME,
+  handleCardResultTool,
+  handleCardSaveTool,
+} from './claude/cardResultTool.js';
 import { CLAUDE_INSTRUCTIONS, CLAUDE_TOOL_NAMES, toClaudeTools } from './claude/tools.js';
 import { registerClaudeWidgetResources, withClaudeWidget } from './claude/widgets.js';
 import { fileToInput, withFileParam } from './chatgpt/files.js';
@@ -121,7 +129,12 @@ export function createMcpServer(
     ].map((tool) => (ctx.chatgpt ? withFileParam(withWidget(tool)) : tool));
     return {
       tools: ctx.claude
-        ? [...toClaudeTools(tools).map(withClaudeWidget), buildUploadUrlToolDefinition()]
+        ? [
+            ...toClaudeTools(tools).map(withClaudeWidget),
+            buildUploadUrlToolDefinition(),
+            buildCardSaveToolDefinition(),
+            buildCardResultToolDefinition(),
+          ]
         : tools,
     };
   });
@@ -130,6 +143,12 @@ export function createMcpServer(
     const { name } = request.params;
     if (ctx.claude && name === UPLOAD_URL_TOOL_NAME) {
       return await handleUploadUrlTool(request, client);
+    }
+    if (ctx.claude && name === CARD_SAVE_TOOL_NAME) {
+      return await handleCardSaveTool(request, client);
+    }
+    if (ctx.claude && name === CARD_RESULT_TOOL_NAME) {
+      return await handleCardResultTool(server, request, client, ctx);
     }
     if (ctx.claude && !CLAUDE_TOOL_NAMES.includes(name)) {
       return { content: [{ type: 'text', text: `Unknown tool: ${name}` }], isError: true };
