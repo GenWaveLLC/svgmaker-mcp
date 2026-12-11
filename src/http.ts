@@ -39,8 +39,8 @@ const API_TOKEN_MARGIN_MS = 60_000;
 const JWKS = createRemoteJWKSet(new URL(`${AUTH_SERVER}/.well-known/jwks.json`));
 
 // The MCP endpoints. /chatgpt serves the same tools plus ChatGPT's result
-// card; /mcp stays plain for every other client (Claude, Cursor, ...).
-const MCP_PATHS = ['/mcp', '/chatgpt'];
+// card; /claude serves a trimmed tool list; /mcp stays plain for every other client.
+const MCP_PATHS = ['/mcp', '/chatgpt', '/claude'];
 
 /**
  * Send a JSON response. Safe no-op if headers were already sent.
@@ -115,7 +115,7 @@ function sendUnauthorized(
 /**
  * Verify an OAuth access token locally against the auth server's JWKS. We require
  * an RS256 JWT signed by svgmaker.io and issued for this server: its `aud` is one
- * of our resource URLs (the root, /mcp or /chatgpt), never the API, and its
+ * of our resource URLs (the root, /mcp, /chatgpt or /claude), never the API, and its
  * `scope` grants svgmaker. `jwtVerify`
  * with these options rejects bad signatures, wrong issuer/audience, expired tokens
  * and anything that isn't a proper JWT. A small clock tolerance absorbs skew. On
@@ -262,6 +262,7 @@ async function handleMcp(req: IncomingMessage, res: ServerResponse, path: string
   const server = createMcpServer(client, {
     transport: 'http',
     chatgpt: path === '/chatgpt',
+    claude: path === '/claude',
   });
 
   // e. Create a stateless transport and wire it up.
