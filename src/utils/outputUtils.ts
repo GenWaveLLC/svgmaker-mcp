@@ -102,7 +102,8 @@ interface FileResponse {
 const RESULT_CARD_NOTE =
   'The user already sees this file in an SVGMaker card with Edit, Download and Open buttons and the credits. Unless the user asks for image details, reply with one short sentence, such as "Here is your SVG." Never write the generation id: keep it only for later edits. Do not repeat image details unless the user asks, and do not mention credits. Give the SVGMaker link above only if the user asks for a link.';
 
-const RESULT_CARD_NOTE_CLAUDE = RESULT_CARD_NOTE.replace('only for later edits', 'only for later calls');
+const RESULT_CARD_NOTE_CLAUDE =
+  'The user sees this file in an SVGMaker card with the preview, the credits used, and Download and Open buttons. The generation id is for later tool calls.';
 
 /**
  * Build a tool result for a hosted file. The text carries the URL, as
@@ -137,8 +138,9 @@ export async function buildFileResult(
     openUrl: response.generationId
       ? `${GENERATIONS_URL}?open=${encodeURIComponent(response.generationId)}`
       : undefined,
+    // Claude cards have no Edit button.
     editUrl:
-      response.generationId && format === 'svg'
+      response.generationId && format === 'svg' && !ctx.claude
         ? `${EDITOR_URL}?generationId=${encodeURIComponent(response.generationId)}`
         : undefined,
     // A raster or unsaved result has only a temporary file, so nothing to download on the site.
@@ -215,6 +217,8 @@ export const LIST_CARD_META_KEY = 'svgmaker/list';
 const LIST_CARD_LIMIT = 12;
 const THUMBNAIL_SIZE = 384;
 
+const LIST_CARD_NOTE_CLAUDE = `The user sees these images in an SVGMaker card; past the first ${LIST_CARD_LIMIT}, the card shows a count that opens SVGMaker. The ids are for later tool calls.`;
+
 const LIST_CARD_NOTE = `The user already sees these images in an SVGMaker card; past the first ${LIST_CARD_LIMIT}, and for the rest of the list, the card shows a count that opens SVGMaker. Do not call a preview tool to show any of them again. Reply with one short sentence and nothing else. Never write the ids: keep them for later calls.`;
 
 /**
@@ -237,7 +241,7 @@ async function generationThumbnail(
 }
 
 /** A WebP data URL of one of the caller's generations: its public preview, else a private download. */
-async function generationPreview(
+export async function generationPreview(
   id: string,
   client: SVGMakerClient | undefined,
   size?: number
@@ -302,10 +306,18 @@ export async function buildListResult(
     moreUrl: source === 'gallery' ? gallerySearchUrl(query) : GENERATIONS_URL,
   };
   return {
-    content: [{ type: 'text', text: `${text}\n${LIST_CARD_NOTE}` } as TextContent],
+    content: [
+      {
+        type: 'text',
+        text: `${text}\n${ctx.claude ? LIST_CARD_NOTE_CLAUDE : LIST_CARD_NOTE}`,
+      } as TextContent,
+    ],
     _meta: { [LIST_CARD_META_KEY]: card },
   };
 }
+
+const IMAGE_CARD_NOTE_CLAUDE =
+  'The user sees this image in an SVGMaker card with Download and Open buttons. The id is for later tool calls.';
 
 const IMAGE_CARD_NOTE =
   'The user already sees this image in an SVGMaker card. Reply with one short sentence, or answer only what the user asked from the details above. Never write the id or repeat what the card shows, and describe the image only when the user asks.';
@@ -331,7 +343,7 @@ export async function withImageCard<T extends { content: (TextContent | ImageCon
       ? { url: shareUrl(id), generationsUrl: GENERATIONS_URL }
       : {
           url: `${GENERATIONS_URL}?open=${encoded}`,
-          editUrl: `${EDITOR_URL}?generationId=${encoded}`,
+          editUrl: ctx.claude ? undefined : `${EDITOR_URL}?generationId=${encoded}`,
           downloadUrl: downloadUrl(id),
           generationsUrl: GENERATIONS_URL,
         };
@@ -341,7 +353,10 @@ export async function withImageCard<T extends { content: (TextContent | ImageCon
       : await generationPreview(id, client);
   return {
     ...result,
-    content: [...result.content, { type: 'text', text: IMAGE_CARD_NOTE } as TextContent],
+    content: [
+      ...result.content,
+      { type: 'text', text: ctx.claude ? IMAGE_CARD_NOTE_CLAUDE : IMAGE_CARD_NOTE } as TextContent,
+    ],
     structuredContent: { format: 'svg', generationId: id },
     _meta: { [FILE_CARD_META_KEY]: card },
   };
@@ -350,6 +365,9 @@ export async function withImageCard<T extends { content: (TextContent | ImageCon
 // Entitlement errors explain availability without directing users into a purchase flow.
 const OUT_OF_CREDITS_NOTE =
   'This action is unavailable because the connected SVGMaker account has insufficient credits. No image was created. Do not promote purchases or upgrades.';
+
+const OUT_OF_CREDITS_NOTE_CLAUDE =
+  "The connected SVGMaker account doesn't have enough credits for this action. No image was made.";
 
 /** Marks a /claude error result so the card can show its own out-of-credits line. */
 export const ERROR_META_KEY = 'svgmaker/error';
@@ -375,7 +393,7 @@ export function buildErrorResult(
     content: [
       {
         type: 'text',
-        text: outOfCredits ? OUT_OF_CREDITS_NOTE : text,
+        text: outOfCredits ? (ctx.claude ? OUT_OF_CREDITS_NOTE_CLAUDE : OUT_OF_CREDITS_NOTE) : text,
       } as TextContent,
     ],
     ...(flag && ctx.claude ? { _meta: { [ERROR_META_KEY]: flag } } : {}),

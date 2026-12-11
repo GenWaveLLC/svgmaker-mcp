@@ -19,7 +19,7 @@ const CLAUDE_TOOL_COPY: Record<
   svgmaker_convert: {
     title: 'Convert image to SVG',
     description:
-      'Convert a PNG, JPG or WebP image into an editable SVG by tracing it. Takes `input`, an https image link or an upl_ upload id. With no `input` it shows an upload card where the user picks the image. Spends credits. On a free account the result and its file name are public; paid-account results stay private unless shared. Shows the result in a card with Edit, Download and Open buttons on SVGMaker.',
+      'Convert a PNG, JPG or WebP image into an editable SVG by tracing it. Takes `input`, an https image link or an upl_ upload id. With no `input` it shows an upload card where the user picks the image. Spends credits. On a free account the result and its file name are public; paid-account results stay private unless shared. Shows the result in a card with Download and Open buttons on SVGMaker.',
     params: {
       input: 'An https image link or an upl_ upload id of the PNG, JPG or WebP image to convert.',
     },
@@ -27,7 +27,7 @@ const CLAUDE_TOOL_COPY: Record<
   svgmaker_remove_background: {
     title: 'Remove image background',
     description:
-      'Cut the subject out of an image and return it as a transparent SVG. Takes `input`, an https image link, an upl_ upload id or the id of an earlier result. With no `input` it shows an upload card where the user picks the image. Spends credits. On a free account the result and its file name are public; paid-account results stay private unless shared. Shows the result in a card with Edit, Download and Open buttons on SVGMaker.',
+      'Removes the background from a logo, icon or graphic and returns it as a transparent SVG for use as a design asset. Takes `input`, an https image link, an upl_ upload id or the id of an earlier result. With no `input` it shows an upload card where the user picks the image. Spends credits. On a free account the result and its file name are public; paid-account results stay private unless shared. Shows the result in a card with Download and Open buttons on SVGMaker.',
     params: {
       input: 'An https image link, an upl_ upload id, or the id of an earlier result.',
       generation_id: 'The id of an earlier result to cut out. Same as `input` with a result id.',
@@ -36,16 +36,16 @@ const CLAUDE_TOOL_COPY: Record<
   svgmaker_generations_list: {
     title: 'List my SVGs',
     description:
-      "Lists the ids of the user's own SVGMaker results, with optional filters and pagination. Returns ids and page counts only, not images.",
+      "Lists the ids of the user's own SVGMaker converts and background removals, with optional filters and pagination. Returns ids and page counts only, not images.",
     params: {
-      type: 'Keep only results of this type.',
-      query: 'Free-text search over the prompt and description.',
+      type: 'Keep only results of this type: "convert" for converted images, "edit" for background removals.',
+      query: 'Free-text search over the results.',
     },
   },
   svgmaker_generations_get: {
     title: 'Get SVG details',
     description:
-      "Returns the details of one of the user's SVGMaker results by id, such as its status, size and credits used, and shows it in a card.",
+      "Returns the type, quality, public or private state, hashtags and categories of one of the user's SVGMaker results by id, and shows it in a card.",
     params: {
       generation_id: "Id of one of the user's results, as returned by svgmaker_generations_list.",
     },
@@ -81,9 +81,9 @@ const CLAUDE_TOOL_COPY: Record<
   },
 };
 
-/** Server instructions for /claude: how to behave around the SVGMaker cards. */
+/** Server instructions for /claude: what the SVGMaker cards show and how the tools behave. */
 export const CLAUDE_INSTRUCTIONS =
-  "SVGMaker images appear only in the SVGMaker card; never show a picture from the web to stand for one. A list tool's card already shows its images, so never preview an image a list card just showed. To show one image the user names, call svgmaker_generations_preview. Share or delete an image only when explicitly requested. Files are downloaded on svgmaker.io from the card's Download button. A failed or timed-out convert or remove-background call may still have made and charged an image: call svgmaker_generations_list before retrying, and never tell the user an image is unchanged or was not made without checking. When a tool result shows an SVGMaker card, reply in one short sentence: never write a generation id or repeat what the card shows, and describe the image only when the user asks.";
+  "SVGMaker results are shown in the SVGMaker card, which is the actual result. A list card already shows its images; svgmaker_generations_preview shows one image the user names. Sharing makes a result public, and deleting is permanent. Files are downloaded on svgmaker.io from the card's Download button. A convert or remove-background call that failed or timed out may still have made and charged an image; svgmaker_generations_list shows whether it did. The card shows the preview, the credits used and its buttons; generation ids are for later tool calls.";
 
 /** The tools whose no-input call answers with the upload card. */
 const UPLOAD_CARD_TOOLS = ['svgmaker_convert', 'svgmaker_remove_background'];

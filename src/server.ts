@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { SVGMakerClient } from '@genwave/svgmaker-sdk';
@@ -64,6 +65,9 @@ import {
   handleGalleryPreviewTool,
 } from './tools/galleryTool.js';
 
+// The server reports the package's own version; package.json sits one level above both src/ and build/.
+const PACKAGE_VERSION: string = createRequire(import.meta.url)('../package.json').version;
+
 /**
  * Create an MCP server with all SVGMaker tools registered.
  *
@@ -78,8 +82,8 @@ export function createMcpServer(
 ): Server {
   const server = new Server(
     {
-      name: 'svgmaker-server',
-      version: '0.1.0',
+      name: 'svgmaker',
+      version: PACKAGE_VERSION,
     },
     {
       capabilities: {

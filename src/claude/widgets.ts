@@ -13,8 +13,8 @@ const WIDGET_MIME_TYPE = 'text/html;profile=mcp-app';
 const DEFAULT_BASE_URL = 'https://api.svgmaker.io';
 
 // Bump the version in a URI whenever its HTML changes: Claude caches cards by URI.
-export const CLAUDE_RESULT_CARD_URI = 'ui://svgmaker/claude-result-card-v1.html';
-export const CLAUDE_LIST_CARD_URI = 'ui://svgmaker/claude-list-card-v1.html';
+export const CLAUDE_RESULT_CARD_URI = 'ui://svgmaker/claude-result-card-v2.html';
+export const CLAUDE_LIST_CARD_URI = 'ui://svgmaker/claude-list-card-v2.html';
 
 /** Every Claude card: its ui:// URI and the built HTML file in ./widgets. */
 const WIDGETS = [

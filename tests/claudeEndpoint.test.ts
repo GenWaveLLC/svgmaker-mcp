@@ -250,7 +250,7 @@ describe('upload card result tools on /claude', () => {
     });
     expect(result.structuredContent).toMatchObject({ generationId: 'gen1' });
     expect(result._meta?.['svgmaker/file']).toMatchObject({
-      editUrl: 'https://svgmaker.io/editor?generationId=gen1',
+      downloadUrl: 'https://svgmaker.io/generations?open=gen1&download=1',
       creditsUsed: 1,
     });
   });
@@ -270,7 +270,7 @@ describe('upload card result tools on /claude', () => {
 describe('/claude result cards', () => {
   const CLAUDE = { transport: 'http', claude: true } as const;
 
-  it('buildFileResult on /claude gives the card an editUrl', async () => {
+  it('buildFileResult on /claude gives the card Download and no Edit', async () => {
     vi.mocked(svgmakerService.getAccountInfo).mockResolvedValue({ credits: 5 } as never);
     vi.mocked(svgmakerService.getGeneration).mockResolvedValue({ isPublic: false } as never);
     const result = await buildFileResult(
@@ -284,9 +284,25 @@ describe('/claude result cards', () => {
     );
     const card = result._meta?.['svgmaker/file'];
     expect(card?.downloadUrl).toBe('https://svgmaker.io/generations?open=gen1&download=1');
-    expect(card?.editUrl).toBe('https://svgmaker.io/editor?generationId=gen1');
-    expect(result.content[0].text).toContain('Edit, Download and Open');
-    expect(result.content[0].text).toContain('only for later calls');
+    expect(card?.editUrl).toBeUndefined();
+    expect(result.content[0].text).toContain('Download and Open');
+    expect(result.content[0].text).toContain('for later tool calls');
+    expect(result.content[0].text).not.toMatch(/\b(never|do not|reply)\b/i);
+  });
+
+  it('preview on /claude reads the public preview, so free accounts need no download', async () => {
+    vi.mocked(svgmakerService.getGeneration).mockResolvedValue({ id: 'gen1', isPublic: true } as never);
+    vi.mocked(svgmakerService.downloadGeneration).mockClear();
+    const result = await (await connect(CLAUDE)).callTool({
+      name: 'svgmaker_generations_preview',
+      arguments: { generation_id: 'gen1' },
+    });
+    expect(result.isError).toBeFalsy();
+    expect((result.content as { type: string; mimeType?: string }[])[0]).toMatchObject({
+      type: 'image',
+      mimeType: 'image/webp',
+    });
+    expect(svgmakerService.downloadGeneration).not.toHaveBeenCalled();
   });
 
   it('convert with no input on /claude shows the upload card', async () => {
@@ -349,8 +365,9 @@ describe('/claude result cards', () => {
       Object.assign(new Error('x'), { name: 'InsufficientCreditsError' }),
       CLAUDE
     );
-    expect(result.content[0].text).toContain('insufficient credits');
+    expect(result.content[0].text).toContain("doesn't have enough credits");
     expect(result.content[0].text).not.toContain('http');
+    expect(result.content[0].text).not.toMatch(/promote/i);
   });
 
   it('buildErrorResult flags out of credits for the card on /claude only', () => {
