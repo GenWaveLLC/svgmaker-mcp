@@ -106,7 +106,11 @@ export async function prepareUpload(
 }
 
 /** Raw request to a v1 plugin route the SDK has no call for, with the client's base URL and credential. */
-async function pluginRequest(path: string, init: RequestInit, client?: SVGMakerClient): Promise<Response> {
+async function pluginRequest(
+  path: string,
+  init: RequestInit,
+  client?: SVGMakerClient
+): Promise<Response> {
   const c = client ?? svgMaker;
   if (!c) throw new Error('SVGMakerService not initialized.');
   const { baseUrl, accessToken, apiKey } = c.getConfig();
@@ -146,7 +150,9 @@ export async function findCardResult(
   );
   if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`Reading the card failed (${response.status}).`);
-  const body = (await response.json()) as { data?: { generationId?: string; creditsUsed?: number } };
+  const body = (await response.json()) as {
+    data?: { generationId?: string; creditsUsed?: number };
+  };
   const generationId = body.data?.generationId;
   return generationId ? { generationId, creditsUsed: body.data?.creditsUsed } : undefined;
 }

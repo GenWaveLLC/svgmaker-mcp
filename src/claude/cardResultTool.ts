@@ -9,7 +9,10 @@ import { FILE_CARD_META_KEY } from '../utils/outputUtils.js';
 export const CARD_SAVE_TOOL_NAME = 'svgmaker_card_save';
 export const CARD_RESULT_TOOL_NAME = 'svgmaker_card_result';
 
-const CardId = z.string().uuid('Invalid card id.').describe('The upload card id from the card result.');
+const CardId = z
+  .string()
+  .uuid('Invalid card id.')
+  .describe('The upload card id from the card result.');
 
 const CardSaveInputSchema = z.object({
   card_id: CardId,
@@ -56,7 +59,9 @@ export async function handleCardSaveTool(
   } catch (error: any) {
     return {
       isError: true,
-      content: [{ type: 'text' as const, text: `Could not save the card result: ${error.message}` }],
+      content: [
+        { type: 'text' as const, text: `Could not save the card result: ${error.message}` },
+      ],
     };
   }
 }
@@ -74,7 +79,12 @@ export async function handleCardResultTool(
     if (found) {
       const result = await handleGenerationsGetTool(
         server,
-        { params: { name: 'svgmaker_generations_get', arguments: { generation_id: found.generationId } } },
+        {
+          params: {
+            name: 'svgmaker_generations_get',
+            arguments: { generation_id: found.generationId },
+          },
+        },
         client,
         ctx
       );

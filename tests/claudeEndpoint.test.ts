@@ -215,7 +215,9 @@ describe('upload card result tools on /claude', () => {
     const { tools } = await (await connect(CLAUDE)).listTools();
     for (const name of ['svgmaker_card_save', 'svgmaker_card_result']) {
       const tool = (tools as Tool[]).find((t) => t.name === name);
-      expect((tool?._meta?.ui as { visibility?: string[] } | undefined)?.visibility, name).toEqual(['app']);
+      expect((tool?._meta?.ui as { visibility?: string[] } | undefined)?.visibility, name).toEqual([
+        'app',
+      ]);
     }
     const mcp = await (await connect({ transport: 'http' })).listTools();
     expect(mcp.tools.map((t) => t.name)).not.toContain('svgmaker_card_result');
@@ -223,7 +225,9 @@ describe('upload card result tools on /claude', () => {
 
   it('svgmaker_card_save links the result to the card', async () => {
     vi.mocked(svgmakerService.linkCardResult).mockResolvedValue();
-    const result = await (await connect(CLAUDE)).callTool({
+    const result = await (
+      await connect(CLAUDE)
+    ).callTool({
       name: 'svgmaker_card_save',
       arguments: { card_id: CARD, generation_id: 'gen1' },
     });
@@ -233,7 +237,9 @@ describe('upload card result tools on /claude', () => {
 
   it('svgmaker_card_save rejects a card id that is not a UUID', async () => {
     vi.mocked(svgmakerService.linkCardResult).mockClear();
-    const result = await (await connect(CLAUDE)).callTool({
+    const result = await (
+      await connect(CLAUDE)
+    ).callTool({
       name: 'svgmaker_card_save',
       arguments: { card_id: 'nope', generation_id: 'gen1' },
     });
@@ -242,9 +248,17 @@ describe('upload card result tools on /claude', () => {
   });
 
   it('svgmaker_card_result shows the linked result in the card', async () => {
-    vi.mocked(svgmakerService.findCardResult).mockResolvedValue({ generationId: 'gen1', creditsUsed: 1 });
-    vi.mocked(svgmakerService.getGeneration).mockResolvedValue({ id: 'gen1', isPublic: false } as never);
-    const result = await (await connect(CLAUDE)).callTool({
+    vi.mocked(svgmakerService.findCardResult).mockResolvedValue({
+      generationId: 'gen1',
+      creditsUsed: 1,
+    });
+    vi.mocked(svgmakerService.getGeneration).mockResolvedValue({
+      id: 'gen1',
+      isPublic: false,
+    } as never);
+    const result = await (
+      await connect(CLAUDE)
+    ).callTool({
       name: 'svgmaker_card_result',
       arguments: { card_id: CARD },
     });
@@ -260,7 +274,10 @@ describe('upload card result tools on /claude', () => {
     vi.mocked(svgmakerService.findCardResult).mockResolvedValueOnce(undefined);
     vi.mocked(svgmakerService.findCardResult).mockRejectedValueOnce(new Error('boom'));
     for (let i = 0; i < 2; i++) {
-      const result = await client.callTool({ name: 'svgmaker_card_result', arguments: { card_id: CARD } });
+      const result = await client.callTool({
+        name: 'svgmaker_card_result',
+        arguments: { card_id: CARD },
+      });
       expect(result.isError).toBeFalsy();
       expect(result.structuredContent).toEqual({ found: false });
     }
@@ -291,9 +308,14 @@ describe('/claude result cards', () => {
   });
 
   it('preview on /claude reads the public preview, so free accounts need no download', async () => {
-    vi.mocked(svgmakerService.getGeneration).mockResolvedValue({ id: 'gen1', isPublic: true } as never);
+    vi.mocked(svgmakerService.getGeneration).mockResolvedValue({
+      id: 'gen1',
+      isPublic: true,
+    } as never);
     vi.mocked(svgmakerService.downloadGeneration).mockClear();
-    const result = await (await connect(CLAUDE)).callTool({
+    const result = await (
+      await connect(CLAUDE)
+    ).callTool({
       name: 'svgmaker_generations_preview',
       arguments: { generation_id: 'gen1' },
     });
