@@ -11,6 +11,7 @@ import { fetchRemotePreview } from '../utils/previewUtils.js';
 import {
   buildListResult,
   buildUrlResult,
+  generationPreview,
   rejectOutputPathOverHttp,
   withImageCard,
 } from '../utils/outputUtils.js';
@@ -135,7 +136,8 @@ export async function handleGenerationsGetTool(
     const text = [
       'Generation Details:',
       `- ID: ${result.id}`,
-      `- Prompt: ${result.prompt}`,
+      // Left out on /claude, whose results are converts and background removals.
+      ...(ctx.claude ? [] : [`- Prompt: ${result.prompt}`]),
       `- Type: ${result.type}`,
       `- Quality: ${result.quality}`,
       `- Public: ${result.isPublic}`,
@@ -383,6 +385,9 @@ export async function handleGenerationsDownloadTool(
 
 // ── Generations Preview Tool ──
 
+// Longest side of the preview copy Claude reads; the card shows the full image.
+const CLAUDE_PREVIEW_SIZE = 512;
+
 const GenerationsPreviewToolInputSchema = z.object({
   generation_id: z
     .string()
@@ -412,17 +417,22 @@ export async function handleGenerationsPreviewTool(
   try {
     const validatedArgs = GenerationsPreviewToolInputSchema.parse(request.params.arguments);
 
-    const result = await svgmakerService.downloadGeneration(
-      validatedArgs.generation_id,
-      {
-        format: 'png',
-      },
-      client
-    );
-    const base64Data = await fetchRemotePreview(result.url);
+    const id = validatedArgs.generation_id;
+    let image: ImageContent;
+    if (ctx.claude) {
+      // Free accounts can't use the download API, so Claude reads a small copy of the
+      // public preview, else the private file; the get call first refuses results /claude hides.
+      await svgmakerService.getGeneration(id, client);
+      const preview = await generationPreview(id, client, CLAUDE_PREVIEW_SIZE);
+      if (!preview) throw new Error('Could not load the preview of this image.');
+      image = { type: 'image', data: preview.split(',')[1], mimeType: 'image/webp' };
+    } else {
+      const result = await svgmakerService.downloadGeneration(id, { format: 'png' }, client);
+      image = { type: 'image', data: await fetchRemotePreview(result.url), mimeType: 'image/png' };
+    }
 
     return await withImageCard(
-      { content: [{ type: 'image', data: base64Data, mimeType: 'image/png' } as ImageContent] },
+      { content: [image] },
       validatedArgs.generation_id,
       'generations',
       client,

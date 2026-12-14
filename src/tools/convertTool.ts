@@ -10,6 +10,7 @@ import { ProgressManager } from '../utils/progressUtils.js';
 import {
   buildErrorResult,
   buildFileResult,
+  buildUploadCardResult,
   fileResultOutputSchema,
   rejectOutputPathOverHttp,
 } from '../utils/outputUtils.js';
@@ -65,10 +66,10 @@ export function buildConvertToolDefinition(ctx: ToolContext) {
   const isHttp = ctx.transport === 'http';
   return {
     name: 'svgmaker_convert',
-    // Spending credits can't be undone, so ChatGPT asks first; stdio may also overwrite a local file.
+    // Spending credits can't be undone, so ChatGPT and Claude ask first; stdio may also overwrite a local file.
     annotations: {
       readOnlyHint: false,
-      destructiveHint: ctx.chatgpt || !isHttp,
+      destructiveHint: ctx.chatgpt || ctx.claude || !isHttp,
       openWorldHint: true,
     },
     description: ctx.chatgpt
@@ -99,6 +100,11 @@ export async function handleConvertTool(
 
     const outputPathRejection = rejectOutputPathOverHttp(validatedArgs.output_path, ctx);
     if (outputPathRejection) return outputPathRejection;
+
+    // The card runs the tool itself once the user picks an image.
+    if (ctx.claude && !validatedArgs.input && !validatedArgs.input_path) {
+      return buildUploadCardResult('convert');
+    }
 
     const imageSource = selectImageSource(validatedArgs);
 

@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { SVGMakerClient } from '@genwave/svgmaker-sdk';
@@ -31,6 +32,21 @@ import {
 } from './tools/generationsTool.js';
 import { buildPreviewToolDefinition, handlePreviewTool } from './tools/previewTool.js';
 import { buildUploadToolDefinition, handleUploadTool } from './tools/uploadTool.js';
+import {
+  buildUploadUrlToolDefinition,
+  handleUploadUrlTool,
+  UPLOAD_URL_TOOL_NAME,
+} from './claude/uploadUrlTool.js';
+import {
+  buildCardResultToolDefinition,
+  buildCardSaveToolDefinition,
+  CARD_RESULT_TOOL_NAME,
+  CARD_SAVE_TOOL_NAME,
+  handleCardResultTool,
+  handleCardSaveTool,
+} from './claude/cardResultTool.js';
+import { CLAUDE_INSTRUCTIONS, CLAUDE_TOOL_NAMES, toClaudeTools } from './claude/tools.js';
+import { registerClaudeWidgetResources, withClaudeWidget } from './claude/widgets.js';
 import { fileToInput, withFileParam } from './chatgpt/files.js';
 import {
   CHATGPT_DOWNLOAD_ERROR,
@@ -49,6 +65,9 @@ import {
   handleGalleryPreviewTool,
 } from './tools/galleryTool.js';
 
+// The server reports the package's own version; package.json sits one level above both src/ and build/.
+const PACKAGE_VERSION: string = createRequire(import.meta.url)('../package.json').version;
+
 /**
  * Create an MCP server with all SVGMaker tools registered.
  *
@@ -63,57 +82,81 @@ export function createMcpServer(
 ): Server {
   const server = new Server(
     {
-      name: 'svgmaker-server',
-      version: '0.1.0',
+      name: 'svgmaker',
+      version: PACKAGE_VERSION,
     },
     {
       capabilities: {
         tools: {},
-        // Widget HTML for ChatGPT (MCP Apps) is served on the ChatGPT endpoint only.
-        ...(ctx.chatgpt ? { resources: {} } : {}),
+        // Card HTML (MCP Apps) is served on the ChatGPT and Claude endpoints only.
+        ...(ctx.chatgpt || ctx.claude ? { resources: {} } : {}),
       },
       ...(ctx.chatgpt ? { instructions: CHATGPT_INSTRUCTIONS } : {}),
+      ...(ctx.claude ? { instructions: CLAUDE_INSTRUCTIONS } : {}),
     }
   );
 
   if (ctx.chatgpt) {
     registerWidgetResources(server);
   }
+  if (ctx.claude) {
+    registerClaudeWidgetResources(server);
+  }
 
   // Set up unified tool handlers
   server.setRequestHandler(ListToolsRequestSchema, async () => {
+    const tools = [
+      // Uploads only exist to get a local file to the cloud; over stdio the tools
+      // read local paths directly, so the tool would only ever mislead. ChatGPT
+      // can't send the file from its sandbox and passes attached files as `file`.
+      ...(ctx.transport === 'http' && !ctx.chatgpt ? [buildUploadToolDefinition(ctx)] : []),
+      buildGenerateToolDefinition(ctx),
+      buildEditToolDefinition(ctx),
+      buildConvertToolDefinition(ctx),
+      buildRemoveBackgroundToolDefinition(ctx),
+      buildAccountInfoToolDefinition(ctx),
+      buildAccountUsageToolDefinition(ctx),
+      buildGenerationsListToolDefinition(ctx),
+      buildGenerationsGetToolDefinition(ctx),
+      buildGenerationsDeleteToolDefinition(ctx),
+      buildGenerationsShareToolDefinition(ctx),
+      // In ChatGPT, downloads happen on svgmaker.io from the card's Open button.
+      ...(ctx.chatgpt ? [] : [buildGenerationsDownloadToolDefinition(ctx)]),
+      buildGenerationsPreviewToolDefinition(ctx),
+      // svgmaker_preview only reads local disk, so over HTTP it can never succeed;
+      // svgmaker_generations_preview / svgmaker_gallery_preview cover that transport.
+      ...(ctx.transport === 'http' ? [] : [buildPreviewToolDefinition(ctx)]),
+      buildGalleryListToolDefinition(ctx),
+      buildGalleryGetToolDefinition(ctx),
+      ...(ctx.chatgpt ? [] : [buildGalleryDownloadToolDefinition(ctx)]),
+      buildGalleryPreviewToolDefinition(ctx),
+    ].map((tool) => (ctx.chatgpt ? withFileParam(withWidget(tool)) : tool));
     return {
-      tools: [
-        // Uploads only exist to get a local file to the cloud; over stdio the tools
-        // read local paths directly, so the tool would only ever mislead. ChatGPT
-        // can't send the file from its sandbox and passes attached files as `file`.
-        ...(ctx.transport === 'http' && !ctx.chatgpt ? [buildUploadToolDefinition(ctx)] : []),
-        buildGenerateToolDefinition(ctx),
-        buildEditToolDefinition(ctx),
-        buildConvertToolDefinition(ctx),
-        buildRemoveBackgroundToolDefinition(ctx),
-        buildAccountInfoToolDefinition(ctx),
-        buildAccountUsageToolDefinition(ctx),
-        buildGenerationsListToolDefinition(ctx),
-        buildGenerationsGetToolDefinition(ctx),
-        buildGenerationsDeleteToolDefinition(ctx),
-        buildGenerationsShareToolDefinition(ctx),
-        // In ChatGPT, downloads happen on svgmaker.io from the card's Open button.
-        ...(ctx.chatgpt ? [] : [buildGenerationsDownloadToolDefinition(ctx)]),
-        buildGenerationsPreviewToolDefinition(ctx),
-        // svgmaker_preview only reads local disk, so over HTTP it can never succeed;
-        // svgmaker_generations_preview / svgmaker_gallery_preview cover that transport.
-        ...(ctx.transport === 'http' ? [] : [buildPreviewToolDefinition(ctx)]),
-        buildGalleryListToolDefinition(ctx),
-        buildGalleryGetToolDefinition(ctx),
-        ...(ctx.chatgpt ? [] : [buildGalleryDownloadToolDefinition(ctx)]),
-        buildGalleryPreviewToolDefinition(ctx),
-      ].map((tool) => (ctx.chatgpt ? withFileParam(withWidget(tool)) : tool)),
+      tools: ctx.claude
+        ? [
+            ...toClaudeTools(tools).map(withClaudeWidget),
+            buildUploadUrlToolDefinition(),
+            buildCardSaveToolDefinition(),
+            buildCardResultToolDefinition(),
+          ]
+        : tools,
     };
   });
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name } = request.params;
+    if (ctx.claude && name === UPLOAD_URL_TOOL_NAME) {
+      return await handleUploadUrlTool(request, client);
+    }
+    if (ctx.claude && name === CARD_SAVE_TOOL_NAME) {
+      return await handleCardSaveTool(request, client);
+    }
+    if (ctx.claude && name === CARD_RESULT_TOOL_NAME) {
+      return await handleCardResultTool(server, request, client, ctx);
+    }
+    if (ctx.claude && !CLAUDE_TOOL_NAMES.includes(name)) {
+      return { content: [{ type: 'text', text: `Unknown tool: ${name}` }], isError: true };
+    }
     if (ctx.chatgpt) {
       request.params.arguments = fileToInput(request.params.arguments);
     }

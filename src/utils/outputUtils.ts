@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ImageContent, TextContent } from '@modelcontextprotocol/sdk/types.js';
 import type { SVGMakerClient } from '@genwave/svgmaker-sdk';
 import type { ToolContext } from '../types/toolContext.js';
@@ -84,6 +85,11 @@ export interface FileCard {
   credits?: number;
 }
 
+/** True on the endpoints whose results show an SVGMaker card: /chatgpt and /claude. */
+export function hasCard(ctx: ToolContext): boolean {
+  return Boolean(ctx.chatgpt || ctx.claude);
+}
+
 export const FILE_CARD_META_KEY = 'svgmaker/file';
 
 /** The SDK response fields a file result is built from. */
@@ -95,6 +101,9 @@ interface FileResponse {
 // Without this the model repeats the card below it, sometimes with a stock picture.
 const RESULT_CARD_NOTE =
   'The user already sees this file in an SVGMaker card with Edit, Download and Open buttons and the credits. Unless the user asks for image details, reply with one short sentence, such as "Here is your SVG." Never write the generation id: keep it only for later edits. Do not repeat image details unless the user asks, and do not mention credits. Give the SVGMaker link above only if the user asks for a link.';
+
+const RESULT_CARD_NOTE_CLAUDE =
+  'The user sees this file in an SVGMaker card with the preview, the credits used, and Download and Open buttons. The generation id is for later tool calls.';
 
 /**
  * Build a tool result for a hosted file. The text carries the URL, as
@@ -119,7 +128,7 @@ export async function buildFileResult(
   _meta?: Record<string, FileCard>;
 }> {
   const structuredContent: FileResult = { format, generationId: response.generationId };
-  if (!ctx.chatgpt) {
+  if (!hasCard(ctx)) {
     return { ...buildUrlResult(description, url, expiresIn), structuredContent };
   }
 
@@ -129,8 +138,9 @@ export async function buildFileResult(
     openUrl: response.generationId
       ? `${GENERATIONS_URL}?open=${encodeURIComponent(response.generationId)}`
       : undefined,
+    // Claude cards have no Edit button.
     editUrl:
-      response.generationId && format === 'svg'
+      response.generationId && format === 'svg' && !ctx.claude
         ? `${EDITOR_URL}?generationId=${encodeURIComponent(response.generationId)}`
         : undefined,
     // A raster or unsaved result has only a temporary file, so nothing to download on the site.
@@ -172,7 +182,7 @@ export async function buildFileResult(
     content: [
       {
         type: 'text',
-        text: `${description}\n${link}\n${RESULT_CARD_NOTE}`,
+        text: `${description}\n${link}\n${ctx.claude ? RESULT_CARD_NOTE_CLAUDE : RESULT_CARD_NOTE}`,
       } as TextContent,
     ],
     structuredContent,
@@ -207,6 +217,8 @@ export const LIST_CARD_META_KEY = 'svgmaker/list';
 const LIST_CARD_LIMIT = 12;
 const THUMBNAIL_SIZE = 384;
 
+const LIST_CARD_NOTE_CLAUDE = `The user sees these images in an SVGMaker card; past the first ${LIST_CARD_LIMIT}, the card shows a count that opens SVGMaker. The ids are for later tool calls.`;
+
 const LIST_CARD_NOTE = `The user already sees these images in an SVGMaker card; past the first ${LIST_CARD_LIMIT}, and for the rest of the list, the card shows a count that opens SVGMaker. Do not call a preview tool to show any of them again. Reply with one short sentence and nothing else. Never write the ids: keep them for later calls.`;
 
 /**
@@ -216,19 +228,20 @@ const LIST_CARD_NOTE = `The user already sees these images in an SVGMaker card; 
 async function generationThumbnail(
   id: string,
   client: SVGMakerClient | undefined,
-  size?: number
+  size?: number,
+  withEdit = true
 ): Promise<ListCardItem> {
   const url = `${GENERATIONS_URL}?open=${encodeURIComponent(id)}`;
   return {
     id,
     preview: await generationPreview(id, client, size),
     url,
-    editUrl: `${EDITOR_URL}?generationId=${encodeURIComponent(id)}`,
+    editUrl: withEdit ? `${EDITOR_URL}?generationId=${encodeURIComponent(id)}` : undefined,
   };
 }
 
 /** A WebP data URL of one of the caller's generations: its public preview, else a private download. */
-async function generationPreview(
+export async function generationPreview(
   id: string,
   client: SVGMakerClient | undefined,
   size?: number
@@ -272,7 +285,7 @@ export async function buildListResult(
   total = ids.length,
   query?: string
 ): Promise<{ content: TextContent[]; _meta?: Record<string, ListCard> }> {
-  if (!ctx.chatgpt) {
+  if (!hasCard(ctx)) {
     return { content: [{ type: 'text', text } as TextContent] };
   }
   // A single image shows full size, like the result card.
@@ -281,7 +294,9 @@ export async function buildListResult(
     ids
       .slice(0, LIST_CARD_LIMIT)
       .map((id) =>
-        source === 'gallery' ? galleryThumbnail(id, size) : generationThumbnail(id, client, size)
+        source === 'gallery'
+          ? galleryThumbnail(id, size)
+          : generationThumbnail(id, client, size, !ctx.claude)
       )
   );
   const card: ListCard = {
@@ -291,10 +306,18 @@ export async function buildListResult(
     moreUrl: source === 'gallery' ? gallerySearchUrl(query) : GENERATIONS_URL,
   };
   return {
-    content: [{ type: 'text', text: `${text}\n${LIST_CARD_NOTE}` } as TextContent],
+    content: [
+      {
+        type: 'text',
+        text: `${text}\n${ctx.claude ? LIST_CARD_NOTE_CLAUDE : LIST_CARD_NOTE}`,
+      } as TextContent,
+    ],
     _meta: { [LIST_CARD_META_KEY]: card },
   };
 }
+
+const IMAGE_CARD_NOTE_CLAUDE =
+  'The user sees this image in an SVGMaker card with Download and Open buttons. The id is for later tool calls.';
 
 const IMAGE_CARD_NOTE =
   'The user already sees this image in an SVGMaker card. Reply with one short sentence, or answer only what the user asked from the details above. Never write the id or repeat what the card shows, and describe the image only when the user asks.';
@@ -311,7 +334,7 @@ export async function withImageCard<T extends { content: (TextContent | ImageCon
   client: SVGMakerClient | undefined,
   ctx: ToolContext
 ): Promise<T & { structuredContent?: FileResult; _meta?: Record<string, FileCard> }> {
-  if (!ctx.chatgpt) {
+  if (!hasCard(ctx)) {
     return result;
   }
   const encoded = encodeURIComponent(id);
@@ -320,7 +343,7 @@ export async function withImageCard<T extends { content: (TextContent | ImageCon
       ? { url: shareUrl(id), generationsUrl: GENERATIONS_URL }
       : {
           url: `${GENERATIONS_URL}?open=${encoded}`,
-          editUrl: `${EDITOR_URL}?generationId=${encoded}`,
+          editUrl: ctx.claude ? undefined : `${EDITOR_URL}?generationId=${encoded}`,
           downloadUrl: downloadUrl(id),
           generationsUrl: GENERATIONS_URL,
         };
@@ -330,7 +353,10 @@ export async function withImageCard<T extends { content: (TextContent | ImageCon
       : await generationPreview(id, client);
   return {
     ...result,
-    content: [...result.content, { type: 'text', text: IMAGE_CARD_NOTE } as TextContent],
+    content: [
+      ...result.content,
+      { type: 'text', text: ctx.claude ? IMAGE_CARD_NOTE_CLAUDE : IMAGE_CARD_NOTE } as TextContent,
+    ],
     structuredContent: { format: 'svg', generationId: id },
     _meta: { [FILE_CARD_META_KEY]: card },
   };
@@ -340,27 +366,57 @@ export async function withImageCard<T extends { content: (TextContent | ImageCon
 const OUT_OF_CREDITS_NOTE =
   'This action is unavailable because the connected SVGMaker account has insufficient credits. No image was created. Do not promote purchases or upgrades.';
 
+const OUT_OF_CREDITS_NOTE_CLAUDE =
+  "The connected SVGMaker account doesn't have enough credits for this action. No image was made.";
+
+/** Marks a /claude error result so the card can show its own out-of-credits line. */
+export const ERROR_META_KEY = 'svgmaker/error';
+
 /**
- * Build the error result of a file-making tool. On the ChatGPT endpoint an
+ * Build the error result of a file-making tool. On the card endpoints an
  * out-of-credits error explains why the requested action is unavailable.
  */
 export function buildErrorResult(
   text: string,
   error: unknown,
   ctx: ToolContext
-): { isError: true; content: TextContent[] } {
+): { isError: true; content: TextContent[]; _meta?: Record<string, string> } {
   // The SDK's retry wrapper rethrows as AbortError with only the message, so match the message too.
   const err = error as { name?: string; message?: string } | undefined;
   const outOfCredits =
-    ctx.chatgpt &&
+    hasCard(ctx) &&
     (err?.name === 'InsufficientCreditsError' || /insufficient credits/i.test(err?.message ?? ''));
+  const timedOut = err?.name === 'TimeoutError' || /timed out/i.test(err?.message ?? '');
+  const flag = outOfCredits ? 'out_of_credits' : timedOut ? 'timeout' : undefined;
   return {
     isError: true,
     content: [
       {
         type: 'text',
-        text: outOfCredits ? OUT_OF_CREDITS_NOTE : text,
+        text: outOfCredits ? (ctx.claude ? OUT_OF_CREDITS_NOTE_CLAUDE : OUT_OF_CREDITS_NOTE) : text,
       } as TextContent,
     ],
+    ...(flag && ctx.claude ? { _meta: { [ERROR_META_KEY]: flag } } : {}),
+  };
+}
+
+/** The upload card's own id, kept with the chat so a reopened card finds the result it made. */
+export const UPLOAD_CARD_META_KEY = 'svgmaker/card';
+
+/** Build the result that shows the upload card, where the user picks the image and the card runs the tool. */
+export function buildUploadCardResult(tool: 'convert' | 'remove_background'): {
+  content: TextContent[];
+  structuredContent: { uploadNeeded: true; tool: 'convert' | 'remove_background' };
+  _meta: Record<string, string>;
+} {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: 'Showed an upload card. The user picks the image there; the card runs the tool and shows the result.',
+      } as TextContent,
+    ],
+    structuredContent: { uploadNeeded: true, tool },
+    _meta: { [UPLOAD_CARD_META_KEY]: randomUUID() },
   };
 }

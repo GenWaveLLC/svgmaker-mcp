@@ -51,7 +51,7 @@ const TOOL_WIDGETS: Record<string, string> = {
 };
 
 // Hosted file URLs (/api/files/...) are served by the same svgmaker.io host that runs OAuth.
-const FILE_ORIGIN = (process.env.SVGMAKER_AUTH_SERVER_URL || 'https://svgmaker.io').replace(
+export const FILE_ORIGIN = (process.env.SVGMAKER_AUTH_SERVER_URL || 'https://svgmaker.io').replace(
   /\/+$/,
   ''
 );
