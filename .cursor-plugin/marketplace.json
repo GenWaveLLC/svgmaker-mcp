@@ -1,0 +1,15 @@
+{
+  "name": "svgmaker",
+  "owner": { "name": "GenWave LLC" },
+  "metadata": {
+    "description": "SVGMaker for Cursor: generate, edit and convert SVG images.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "svgmaker",
+      "source": "cursor-plugin",
+      "description": "Generate SVGs from a prompt, edit images with AI, and convert PNG, JPG and WebP into clean, editable SVGs."
+    }
+  ]
+}

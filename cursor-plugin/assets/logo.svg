@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg viewBox="0 0 1024 1024" version="1.1" id="svg11" xmlns="http://www.w3.org/2000/svg" width="1024px" height="1024px">
+  <defs id="defs1">
+    <clipPath id="roundedSquare">
+      <rect width="200" height="200" rx="40" ry="40" id="rect1" y="0" x="0"/>
+    </clipPath>
+  </defs>
+  <g transform="matrix(5.12, 0, 0, 5.12, 0, 0)">
+    <rect width="100" height="100" clip-path="url(#roundedSquare)" style="fill: rgb(147, 52, 232);" id="rect2" y="0" x="0"/>
+    <rect x="100" width="100" height="100" clip-path="url(#roundedSquare)" style="fill: rgb(36, 99, 235);" id="rect3" y="0"/>
+    <rect y="100" width="100" height="100" clip-path="url(#roundedSquare)" style="fill: rgb(253, 203, 55);" id="rect4" x="0"/>
+    <rect x="100" y="100" width="100" height="100" clip-path="url(#roundedSquare)" style="fill: rgb(23, 163, 74);" id="rect5"/>
+    <circle cx="150" cy="50" r="18" fill="#FFFFFF" id="circle5" style="stroke-width: 1;"/>
+    <circle cx="150" cy="50" r="8" style="fill: rgb(36, 99, 235); stroke-width: 1;" id="circle6"/>
+    <circle cx="50" cy="100" r="18" fill="#ffffff" id="circle7"/>
+    <circle cx="49.686001" cy="100" r="8" style="fill:#9334e8;fill-opacity:1" id="circle8"/>
+    <circle cx="150" cy="150" r="18" fill="#FFFFFF" id="circle9" style="stroke-width: 1;"/>
+    <circle cx="150" cy="150" r="8" style="fill: rgb(23, 163, 74); stroke-width: 1;" id="circle10"/>
+    <rect x="15.836" y="106.969" width="78.082" height="10.947" style="fill:#ffffff;stroke:#ffffff" transform="matrix(0.891007, -0.45399, 0.45399, 0.891007, 0, 0)" id="rect10"/>
+    <rect x="184.646" y="-60.149" width="78.082" height="10.947" style="fill:#ffffff;stroke:#ffffff" transform="matrix(-0.891007, -0.45399, -0.45399, 0.891007, 274.427666, 274.841885)" id="rect10-0"/>
+  </g>
+</svg>
