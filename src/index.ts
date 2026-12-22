@@ -13,18 +13,18 @@ async function main() {
   // Log session start
   logSessionStart();
 
+  // Without a key the server still starts and lists its tools; tool calls fail with a clear error.
   const apiKey = process.env.SVGMAKER_API_KEY;
-  if (!apiKey) {
-    console.error('SVGMaker MCP: SVGMAKER_API_KEY is not set. Exiting.');
-    process.exit(1);
+  if (apiKey) {
+    // Initialize SVGMaker Service (sets the global singleton used by stdio handlers)
+    initializeSvgmakerService(
+      apiKey,
+      process.env.SVGMAKER_RATE_LIMIT_RPM,
+      process.env.SVGMAKER_BASE_URL || 'https://api.svgmaker.io'
+    );
+  } else {
+    console.error('SVGMaker MCP: SVGMAKER_API_KEY is not set. Tools will fail until it is.');
   }
-
-  // Initialize SVGMaker Service (sets the global singleton used by stdio handlers)
-  initializeSvgmakerService(
-    apiKey,
-    process.env.SVGMAKER_RATE_LIMIT_RPM,
-    process.env.SVGMAKER_BASE_URL || 'https://api.svgmaker.io'
-  );
 
   // Create the MCP server. No client is passed, so handlers use the global singleton.
   const server = createMcpServer(undefined, { transport: 'stdio' });
