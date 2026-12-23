@@ -1,0 +1,11 @@
+{
+  "name": "svgmaker",
+  "version": "1.0.0",
+  "description": "Generate SVGs from a prompt, edit images with AI, and convert PNG, JPG and WebP into clean, editable SVGs.",
+  "author": { "name": "GenWave LLC" },
+  "homepage": "https://svgmaker.io",
+  "repository": "https://github.com/GenWaveLLC/svgmaker-mcp",
+  "license": "MIT",
+  "keywords": ["svg", "vector", "image-generation", "icons", "logo", "vectorize", "design"],
+  "logo": "assets/logo.svg"
+}
