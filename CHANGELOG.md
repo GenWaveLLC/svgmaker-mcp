@@ -5,6 +5,16 @@ All notable changes to the svgmaker-mcp project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0] - 2026-12-14
+
+### Added
+- Claude endpoint at `/claude` on the HTTP transport, with a shorter tool list for converting images, removing backgrounds and managing your results. `/mcp` and `/chatgpt` stay available
+- Claude plugin bundle in `claude-plugin/`, with setup, image-to-svg, cut-file and laser-engraving skills
+- On `/claude`, an upload card for picking an image, and result cards with Download and Open buttons. A reopened chat shows the card's result again
+
+### Security
+- Upgrade `cross-spawn` to 7.1.2 to fix security advisories
+
 ## [2.3.0] - 2026-11-25
 
 ### Added

@@ -1,7 +1,7 @@
 # SVGMaker MCP Server
-A powerful MCP server for generating, editing, and converting SVG images using SVGMaker API.
+A powerful MCP server for generating, editing, and converting SVG images using SVGMaker API. See the [SVGMaker MCP server page](https://svgmaker.io/mcp-server) for setup and examples.
 
-[![Website](https://img.shields.io/badge/Website-SVGMaker.io-blue)](https://svgmaker.io)
+[![Website](https://img.shields.io/badge/Website-SVGMaker.io-blue)](https://svgmaker.io/mcp-server)
 [![npm version](https://img.shields.io/npm/v/@genwave/svgmaker-mcp.svg)](https://www.npmjs.com/package/@genwave/svgmaker-mcp)
 [![License](https://img.shields.io/npm/l/@genwave/svgmaker-mcp.svg)](https://github.com/GenWaveLLC/svgmaker-mcp/blob/main/LICENSE)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/GenWaveLLC/svgmaker-mcp/ci.yml?branch=main)](https://github.com/GenWaveLLC/svgmaker-mcp/actions)
@@ -29,7 +29,6 @@ A powerful MCP server for generating, editing, and converting SVG images using S
 
 - [Requirements](#-requirements)
 - [Installation](#-installation)
-- [Quick Start](#-quick-start)
 - [LLM Integrations](#-llm-integrations)
 - [Available Tools](#️-available-tools)
 - [Configuration](#️-configuration)
@@ -57,13 +56,8 @@ A powerful MCP server for generating, editing, and converting SVG images using S
 ```
 @genwave/svgmaker-mcp/
 ├── build/             # Compiled JavaScript files
-├── docs/              # Documentation
-│   └── api/           # API documentation
-├── src/               # Source TypeScript files
-│   ├── tools/         # MCP tool implementations
-│   ├── services/      # API integration
-│   └── utils/         # Utility functions
-└── types/             # TypeScript declarations
+└── docs/              # Documentation
+    └── api/           # API documentation
 ```
 
 ## 🚀 Installation
