@@ -25,3 +25,5 @@ For both:
 - The result is a hosted link that expires. Download it now if the user wants the file.
 
 Tell the user to add the cut outline as a thin red stroke and any scores as thin blue strokes in their laser software.
+
+If the SVGMaker tools are not available, tell the user and stop. Never write or draw the SVG yourself, even when a call fails.

@@ -7,7 +7,6 @@ import { DEFAULT_TOOL_CONTEXT, type ToolContext } from '../types/toolContext.js'
 import * as svgmakerService from '../services/svgmakerService.js';
 import * as fileUtils from '../utils/fileUtils.js';
 import { logToFile } from '../utils/logUtils.js';
-import { fetchRemotePreview } from '../utils/previewUtils.js';
 import {
   buildListResult,
   buildUrlResult,
@@ -418,18 +417,20 @@ export async function handleGenerationsPreviewTool(
     const validatedArgs = GenerationsPreviewToolInputSchema.parse(request.params.arguments);
 
     const id = validatedArgs.generation_id;
-    let image: ImageContent;
-    if (ctx.claude) {
-      // Free accounts can't use the download API, so Claude reads a small copy of the
-      // public preview, else the private file; the get call first refuses results /claude hides.
-      await svgmakerService.getGeneration(id, client);
-      const preview = await generationPreview(id, client, CLAUDE_PREVIEW_SIZE);
-      if (!preview) throw new Error('Could not load the preview of this image.');
-      image = { type: 'image', data: preview.split(',')[1], mimeType: 'image/webp' };
-    } else {
-      const result = await svgmakerService.downloadGeneration(id, { format: 'png' }, client);
-      image = { type: 'image', data: await fetchRemotePreview(result.url), mimeType: 'image/png' };
-    }
+    // Free accounts can't use the download API, so read the public preview, else the
+    // private file; on /claude the get call first refuses results it hides.
+    if (ctx.claude) await svgmakerService.getGeneration(id, client);
+    const preview = await generationPreview(
+      id,
+      client,
+      ctx.claude ? CLAUDE_PREVIEW_SIZE : undefined
+    );
+    if (!preview) throw new Error('Could not load the preview of this image.');
+    const image: ImageContent = {
+      type: 'image',
+      data: preview.split(',')[1],
+      mimeType: 'image/webp',
+    };
 
     return await withImageCard(
       { content: [image] },

@@ -327,6 +327,22 @@ describe('/claude result cards', () => {
     expect(svgmakerService.downloadGeneration).not.toHaveBeenCalled();
   });
 
+  it('preview on /mcp reads the public preview, so free accounts need no download', async () => {
+    vi.mocked(svgmakerService.downloadGeneration).mockClear();
+    const result = await (
+      await connect({ transport: 'http' })
+    ).callTool({
+      name: 'svgmaker_generations_preview',
+      arguments: { generation_id: 'gen1' },
+    });
+    expect(result.isError).toBeFalsy();
+    expect((result.content as { type: string; mimeType?: string }[])[0]).toMatchObject({
+      type: 'image',
+      mimeType: 'image/webp',
+    });
+    expect(svgmakerService.downloadGeneration).not.toHaveBeenCalled();
+  });
+
   it('convert with no input on /claude shows the upload card', async () => {
     const client = await connect(CLAUDE);
     const result = await client.callTool({ name: 'svgmaker_convert', arguments: {} });

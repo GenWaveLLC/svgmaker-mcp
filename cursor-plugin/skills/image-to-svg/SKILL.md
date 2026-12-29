@@ -22,3 +22,5 @@ Rules:
 
 After the call:
 - The result is a hosted link that expires. Download it into the project now, next to the source image unless the user names a place.
+
+If the SVGMaker tools are not available, tell the user and stop. Never write or draw the SVG yourself, even when a call fails.

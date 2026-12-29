@@ -265,6 +265,16 @@ Or configure manually:
 
 ### 🔌 Visual Studio Code
 
+**Agent plugin (OAuth browser login, no API key):** adds the hosted server and the SVGMaker skills to Copilot agent mode. Open this link, or run **Chat: Install Plugin from Source** and enter `GenWaveLLC/svgmaker-mcp`:
+
+```
+vscode://chat-plugin/install?source=GenWaveLLC%2Fsvgmaker-mcp&plugin=svgmaker
+```
+
+See [vscode-plugin/README.md](vscode-plugin/README.md) for what it includes.
+
+**Server only:**
+
 [<img alt="Install in VS Code (npx)" src="https://img.shields.io/badge/VS_Code-VS_Code?style=flat-square&label=Install%20SVGMaker%20MCP&color=0098FF">](https://insiders.vscode.dev/redirect/mcp/install?name=svgmaker&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22apiKey%22%2C%22description%22%3A%22SVGMaker%20API%20Key%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22%40genwave%2Fsvgmaker-mcp%22%5D%2C%22env%22%3A%7B%22SVGMAKER_API_KEY%22%3A%22%24%7Binput%3AapiKey%7D%22%7D%7D)
 
 

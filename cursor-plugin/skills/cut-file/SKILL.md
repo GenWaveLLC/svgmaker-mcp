@@ -29,3 +29,5 @@ For both:
 Tell the user:
 - For iron-on, switch Mirror on in their cutting software. Do not mirror the file.
 - The free Basic Edition of Silhouette Studio cannot open SVG. They need Designer Edition or a DXF from another tool.
+
+If the SVGMaker tools are not available, tell the user and stop. Never write or draw the SVG yourself, even when a call fails.

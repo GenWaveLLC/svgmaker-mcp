@@ -21,6 +21,7 @@ Settings:
 After the call:
 - The result is a hosted link that expires. Download it into the project now, with a clear file name ending in `.svg`.
 - Show where the file was saved and how to use it in the code.
+- To look at a result, call `svgmaker_generations_preview` with its id. Do not download it only to look at it.
 - If the call failed or timed out, the image may still have been made and charged. Call `svgmaker_generations_list` to check before you try again.
 - To change the result, use `svgmaker_edit` with the result's id as `input`. Do not generate again for a small change.
 
@@ -29,3 +30,5 @@ Other file types:
 - On a free account, convert the SVG to PNG in the project with the tools already there.
 
 For a common icon, the gallery may already have one: see the find-svg skill.
+
+If the SVGMaker tools are not available, tell the user and stop. Never write or draw the SVG yourself, even when a call fails.
