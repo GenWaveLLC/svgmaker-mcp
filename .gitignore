@@ -24,6 +24,7 @@ Thumbs.db
 
 # IDE files
 .vscode/
+!vscode-extension/.vscode/
 .idea/
 *.swp
 *.swo

@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run SVGMaker extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}"],
+      "outFiles": ["${workspaceFolder}/dist/**/*.js"],
+      "preLaunchTask": "npm: build",
+      "env": {
+        "SVGMAKER_BASE_URL": "https://api.svgmaker.io",
+        "SVGMAKER_MCP_URL": "https://mcp.svgmaker.io/mcp"
+      }
+    }
+  ]
+}

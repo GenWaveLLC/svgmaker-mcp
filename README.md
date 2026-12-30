@@ -265,6 +265,10 @@ Or configure manually:
 
 ### 🔌 Visual Studio Code
 
+**SVGMaker extension:** install [SVGMaker: AI SVG Generator & Converter](https://marketplace.visualstudio.com/items?itemName=GenWaveLLC.svgmaker) from the Marketplace, or run `code --install-extension GenWaveLLC.svgmaker`. It adds the hosted server and seven skills to Copilot agent mode, an SVGMaker panel, right-click Convert, Remove Background and Edit with AI, and an SVG preview. Source: [`vscode-extension/`](vscode-extension).
+
+To set up the server by hand instead:
+
 [<img alt="Install in VS Code (npx)" src="https://img.shields.io/badge/VS_Code-VS_Code?style=flat-square&label=Install%20SVGMaker%20MCP&color=0098FF">](https://insiders.vscode.dev/redirect/mcp/install?name=svgmaker&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22apiKey%22%2C%22description%22%3A%22SVGMaker%20API%20Key%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22%40genwave%2Fsvgmaker-mcp%22%5D%2C%22env%22%3A%7B%22SVGMAKER_API_KEY%22%3A%22%24%7Binput%3AapiKey%7D%22%7D%7D)
 
 

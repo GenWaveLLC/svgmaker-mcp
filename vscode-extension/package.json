@@ -1,0 +1,330 @@
+{
+  "name": "svgmaker",
+  "displayName": "SVGMaker: AI SVG Generator & Converter",
+  "description": "Generate SVGs from a prompt, edit images with AI, convert PNG, JPG and WebP to SVG and remove backgrounds, in a VS Code panel, from the Explorer, or in GitHub Copilot and Claude Code.",
+  "version": "0.1.0",
+  "publisher": "GenWaveLLC",
+  "license": "MIT",
+  "icon": "icon.png",
+  "homepage": "https://svgmaker.io",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GenWaveLLC/svgmaker-mcp",
+    "directory": "vscode-extension"
+  },
+  "bugs": {
+    "url": "https://svgmaker.io/contact"
+  },
+  "engines": {
+    "vscode": "^1.109.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Visualization"
+  ],
+  "keywords": [
+    "svg",
+    "vector",
+    "png to svg",
+    "image to svg",
+    "remove background",
+    "mcp",
+    "icon",
+    "logo"
+  ],
+  "galleryBanner": {
+    "color": "#1e1e1e",
+    "theme": "dark"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "svgmaker.generate",
+        "title": "Generate SVG…",
+        "category": "SVGMaker"
+      },
+      {
+        "command": "svgmaker.convert",
+        "title": "Convert to SVG",
+        "category": "SVGMaker"
+      },
+      {
+        "command": "svgmaker.removeBackground",
+        "title": "Remove Background",
+        "category": "SVGMaker"
+      },
+      {
+        "command": "svgmaker.edit",
+        "title": "Edit with AI…",
+        "category": "SVGMaker",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "svgmaker.openEditor",
+        "title": "Open in SVGMaker Editor",
+        "category": "SVGMaker"
+      },
+      {
+        "command": "svgmaker.signIn",
+        "title": "Sign In",
+        "category": "SVGMaker"
+      },
+      {
+        "command": "svgmaker.signOut",
+        "title": "Sign Out",
+        "category": "SVGMaker"
+      },
+      {
+        "command": "svgmaker.openPanel",
+        "title": "Open Panel",
+        "category": "SVGMaker"
+      },
+      {
+        "command": "svgmaker.preview",
+        "title": "Preview SVG",
+        "category": "SVGMaker",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "svgmaker.openInPanel",
+        "title": "Open in SVGMaker Panel",
+        "category": "SVGMaker"
+      },
+      {
+        "command": "svgmaker.addToClaudeCode",
+        "title": "Add to Claude Code",
+        "category": "SVGMaker"
+      }
+    ],
+    "icons": {
+      "svgmaker-logo": {
+        "description": "SVGMaker logo",
+        "default": {
+          "fontPath": "media/svgmaker-icons.woff",
+          "fontCharacter": "\\E001"
+        }
+      }
+    },
+    "submenus": [
+      {
+        "id": "svgmaker.explorer",
+        "label": "SVGMaker"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "submenu": "svgmaker.explorer",
+          "group": "7_modification@9",
+          "when": "explorerResourceIsFolder || resourceExtname =~ /^\\.(svg|png|jpe?g|webp)$/i"
+        }
+      ],
+      "svgmaker.explorer": [
+        {
+          "command": "svgmaker.preview",
+          "group": "0_view@1",
+          "when": "resourceExtname == .svg"
+        },
+        {
+          "command": "svgmaker.openInPanel",
+          "group": "0_view@2",
+          "when": "resourceExtname =~ /^\\.(svg|png|jpe?g|webp)$/i"
+        },
+        {
+          "command": "svgmaker.generate",
+          "group": "1_create@1",
+          "when": "explorerResourceIsFolder"
+        },
+        {
+          "command": "svgmaker.convert",
+          "group": "2_change@1",
+          "when": "resourceExtname =~ /^\\.(png|jpe?g|webp)$/i"
+        },
+        {
+          "command": "svgmaker.removeBackground",
+          "group": "2_change@2",
+          "when": "resourceExtname =~ /^\\.(svg|png|jpe?g|webp)$/i"
+        },
+        {
+          "command": "svgmaker.edit",
+          "group": "2_change@3",
+          "when": "resourceExtname =~ /^\\.(svg|png|jpe?g|webp)$/i"
+        },
+        {
+          "command": "svgmaker.openEditor",
+          "group": "3_open@1",
+          "when": "resourceExtname == .svg"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "svgmaker.preview",
+          "group": "navigation@89",
+          "when": "resourceExtname == .svg && activeWebviewPanelId != 'svgmaker.preview'"
+        },
+        {
+          "command": "svgmaker.edit",
+          "group": "navigation@90",
+          "when": "resourceExtname == .svg"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "svgmaker.edit",
+          "group": "svgmaker@1",
+          "when": "resourceExtname =~ /^\\.(svg|png|jpe?g|webp)$/i"
+        },
+        {
+          "command": "svgmaker.openEditor",
+          "group": "svgmaker@2",
+          "when": "resourceExtname == .svg"
+        },
+        {
+          "command": "svgmaker.preview",
+          "group": "svgmaker@0",
+          "when": "resourceExtname == .svg"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "svgmaker.openInPanel",
+          "when": "false"
+        }
+      ]
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "svgmaker",
+        "label": "SVGMaker"
+      }
+    ],
+    "chatSkills": [
+      {
+        "path": "./skills/setup/SKILL.md"
+      },
+      {
+        "path": "./skills/generate-svg/SKILL.md"
+      },
+      {
+        "path": "./skills/edit-svg/SKILL.md"
+      },
+      {
+        "path": "./skills/find-svg/SKILL.md"
+      },
+      {
+        "path": "./skills/image-to-svg/SKILL.md"
+      },
+      {
+        "path": "./skills/cut-file/SKILL.md"
+      },
+      {
+        "path": "./skills/laser-engraving/SKILL.md"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "svgmaker.start",
+        "title": "Get started with SVGMaker",
+        "description": "Sign in, turn an image into an SVG, and ask Copilot for new ones.",
+        "steps": [
+          {
+            "id": "signIn",
+            "title": "Sign in",
+            "description": "Paste an API key from your SVGMaker account. It is kept in VS Code's secret storage.\n[Sign in](command:svgmaker.signIn)",
+            "media": {
+              "markdown": "media/sign-in.md"
+            },
+            "completionEvents": [
+              "onCommand:svgmaker.signIn"
+            ]
+          },
+          {
+            "id": "panel",
+            "title": "Open the SVGMaker panel",
+            "description": "Click the SVGMaker icon in the Activity Bar. Generate, edit, convert or remove a background, then save the result into your project.\n[Open the panel](command:svgmaker.openPanel)",
+            "media": {
+              "markdown": "media/panel.md"
+            },
+            "completionEvents": [
+              "onView:svgmaker.panel"
+            ]
+          },
+          {
+            "id": "rightClick",
+            "title": "Right-click an image",
+            "description": "In the Explorer, right-click a PNG, JPG, WebP or SVG and open the SVGMaker menu to convert it, remove its background or edit it with AI.",
+            "media": {
+              "markdown": "media/right-click.md"
+            }
+          },
+          {
+            "id": "chat",
+            "title": "Ask Copilot",
+            "description": "In Copilot chat agent mode, ask for an SVG, for example \"make an SVG icon of a rocket and save it to public/icons\". Copilot asks you to sign in to SVGMaker the first time.",
+            "media": {
+              "markdown": "media/chat.md"
+            }
+          },
+          {
+            "id": "claudeCode",
+            "title": "Use it in Claude Code",
+            "description": "Add the SVGMaker server to Claude Code with one command.\n[Add to Claude Code](command:svgmaker.addToClaudeCode)",
+            "media": {
+              "markdown": "media/chat.md"
+            },
+            "completionEvents": [
+              "onCommand:svgmaker.addToClaudeCode"
+            ]
+          }
+        ]
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "svgmaker",
+          "title": "SVGMaker",
+          "icon": "media/logo-outline.svg"
+        }
+      ]
+    },
+    "views": {
+      "svgmaker": [
+        {
+          "type": "webview",
+          "id": "svgmaker.panel",
+          "name": "SVGMaker",
+          "icon": "media/logo-outline.svg"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "vscode:prepublish": "npm run typecheck && node esbuild.mjs --production",
+    "package": "vsce package",
+    "publish:vsce": "vsce publish",
+    "publish:ovsx": "ovsx publish"
+  },
+  "dependencies": {
+    "@genwave/svgmaker-sdk": "1.3.1"
+  },
+  "overrides": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.29",
+    "@types/vscode": "1.109.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "ovsx": "^1.5.0",
+    "typescript": "^5.8.3"
+  }
+}
